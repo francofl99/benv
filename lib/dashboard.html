@@ -1,0 +1,1836 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="benv-token" content="__BENV_TOKEN__">
+  <title>benv — Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --bg-elev: #121620;
+      --bg-card: #151a26;
+      --bg-row-hover: #1b2131;
+      --bg-row-sel: rgba(99, 102, 241, 0.12);
+      --border: #232a3b;
+      --border-strong: #323c54;
+      --text: #e6eaf2;
+      --text-dim: #9aa4b8;
+      --text-muted: #6c768a;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --accent-soft: rgba(99, 102, 241, 0.16);
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-hover: #f87171;
+      --red-soft: rgba(239, 68, 68, 0.15);
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.14);
+      --slate-soft: rgba(148, 163, 184, 0.14);
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button, input, select { font: inherit; color: inherit; }
+
+    .app {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 24px 120px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #6366f1, #38bdf8);
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-weight: 800;
+      font-size: 16px;
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .brand-title h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .version-pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .brand-sub {
+      color: var(--text-muted);
+      font-size: 12px;
+      margin-top: 1px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .docker-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+    }
+
+    .docker-pill.warn {
+      border-color: rgba(245, 158, 11, 0.4);
+      background: var(--amber-soft);
+      color: #fcd34d;
+    }
+
+    /* Stats bar */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 820px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      text-align: left;
+    }
+
+    .stat-card:hover { border-color: var(--border-strong); background: var(--bg-row-hover); }
+    .stat-card.active { border-color: var(--accent); background: var(--accent-soft); }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-val {
+      font-size: 22px;
+      font-weight: 700;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 32px 6px 10px;
+      width: 240px;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .search-input:focus { border-color: var(--accent); }
+
+    .kbd {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      border-radius: 4px;
+      padding: 1px 5px;
+    }
+
+    .search-wrap .kbd {
+      position: absolute;
+      right: 7px;
+      pointer-events: none;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      background: transparent;
+      border: none;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+    }
+
+    .seg-btn:hover { color: var(--text); }
+    .seg-btn.active { background: var(--accent); color: #fff; font-weight: 500; }
+
+    .editor-select, .custom-editor-input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 5px 8px;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .editor-select:focus, .custom-editor-input:focus { border-color: var(--accent); }
+    .custom-editor-input { width: 120px; font-family: var(--mono); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, opacity 0.12s;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) { background: var(--bg-row-hover); border-color: var(--border-strong); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+    .btn-success { background: var(--green-soft); border-color: rgba(34, 197, 94, 0.35); color: #86efac; }
+    .btn-success:hover:not(:disabled) { background: rgba(34, 197, 94, 0.24); border-color: rgba(34, 197, 94, 0.55); }
+
+    .btn-warn { background: var(--amber-soft); border-color: rgba(245, 158, 11, 0.35); color: #fcd34d; }
+    .btn-warn:hover:not(:disabled) { background: rgba(245, 158, 11, 0.24); border-color: rgba(245, 158, 11, 0.55); }
+
+    .btn-danger { background: var(--red-soft); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+    .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.26); border-color: rgba(239, 68, 68, 0.65); }
+
+    .btn-danger-solid { background: var(--red); border-color: var(--red); color: #fff; }
+    .btn-danger-solid:hover:not(:disabled) { background: var(--red-hover); border-color: var(--red-hover); }
+
+    .btn-ghost { background: transparent; border-color: transparent; color: var(--text-dim); padding: 4px 7px; }
+    .btn-ghost:hover:not(:disabled) { background: var(--bg-row-hover); color: var(--text); border-color: var(--border); }
+
+    .btn-xs { padding: 3px 8px; font-size: 11px; }
+
+    /* Dots & badges */
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .dot-running { background: var(--green); box-shadow: 0 0 8px rgba(34, 197, 94, 0.7); }
+    .dot-partial { background: var(--amber); box-shadow: 0 0 8px rgba(245, 158, 11, 0.6); }
+    .dot-stopped { background: #64748b; }
+    .dot-missing { background: var(--red); }
+    .dot-command { background: var(--cyan); }
+    .dot-unknown { background: #475569; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge-running { background: var(--green-soft); color: #86efac; }
+    .badge-partial { background: var(--amber-soft); color: #fcd34d; }
+    .badge-stopped { background: var(--slate-soft); color: #cbd5e1; }
+    .badge-missing { background: var(--red-soft); color: #fca5a5; }
+    .badge-command { background: var(--cyan-soft); color: #7dd3fc; }
+    .badge-unknown { background: var(--slate-soft); color: var(--text-muted); }
+
+    .tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .tag-mode-shared { color: #a5b4fc; border-color: rgba(99, 102, 241, 0.35); background: rgba(99, 102, 241, 0.08); }
+    .tag-mode-isolated { color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.08); }
+    .tag-mode-command { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.08); }
+
+    /* Project groups */
+    .projects-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .project-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .project-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 14px;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      user-select: none;
+    }
+
+    .project-card.collapsed .project-header { border-bottom: none; }
+
+    .project-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .collapse-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 4px;
+      font-size: 12px;
+      line-height: 1;
+      transition: transform 0.15s, color 0.15s;
+    }
+
+    .collapse-btn:hover { color: var(--text); }
+    .project-card.collapsed .collapse-btn { transform: rotate(-90deg); }
+
+    .project-name {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .project-root {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 360px;
+    }
+
+    .project-header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Checkbox */
+    .cb {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Instances table */
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(35, 42, 59, 0.65);
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tbody tr { transition: background 0.1s; }
+    tbody tr:hover { background: var(--bg-row-hover); }
+    tbody tr.selected { background: var(--bg-row-sel); }
+    tbody tr.busy { opacity: 0.65; }
+
+    .inst-main {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .inst-name-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .inst-name {
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .inst-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .branch-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .age {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .ports-list {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .port-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #7dd3fc;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .port-link:hover {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.6);
+    }
+
+    .path-cell {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 260px;
+    }
+
+    .path-text {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .row-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    /* Spinner */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 13px;
+      height: 13px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-top-color: var(--accent-hover);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+
+    /* Bulk action bar */
+    .bulk-bar {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%) translateY(120px);
+      background: #1a2030;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: var(--shadow);
+      z-index: 40;
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+      max-width: calc(100vw - 24px);
+      flex-wrap: wrap;
+    }
+
+    .bulk-bar.visible { transform: translateX(-50%) translateY(0); }
+
+    .bulk-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      padding-right: 8px;
+      border-right: 1px solid var(--border);
+    }
+
+    .bulk-count {
+      background: var(--accent);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+
+    .bulk-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Activity drawer */
+    .drawer {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      width: min(560px, calc(100vw - 32px));
+      background: #0f131c;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      z-index: 50;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .drawer.open { display: flex; }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .drawer-body {
+      max-height: 260px;
+      overflow-y: auto;
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+    }
+
+    .log-line { white-space: pre-wrap; word-break: break-word; color: var(--text-dim); }
+    .log-line.stderr { color: #fca5a5; }
+    .log-line.ok { color: #86efac; }
+    .log-line.info { color: #93c5fd; }
+    .log-tag { color: #a5b4fc; font-weight: 600; margin-right: 6px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 11, 0.72);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      width: min(520px, 100%);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h2 { margin: 0; font-size: 16px; }
+
+    .modal-body {
+      padding: 16px 18px;
+      max-height: 55vh;
+      overflow-y: auto;
+    }
+
+    .modal-note {
+      font-size: 13px;
+      color: var(--text-dim);
+      margin: 0 0 12px;
+    }
+
+    .confirm-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .confirm-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+
+    .confirm-item-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+
+    .confirm-item-dir {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      word-break: break-all;
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      background: var(--bg-elev);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Empty state */
+    .empty {
+      background: var(--bg-card);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 48px 24px;
+      text-align: center;
+      color: var(--text-dim);
+    }
+
+    .empty h3 { margin: 0 0 8px; color: var(--text); font-size: 16px; }
+    .empty p { margin: 0 0 12px; font-size: 13px; }
+    .empty code {
+      font-family: var(--mono);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 3px 7px;
+      border-radius: 5px;
+      color: #a5b4fc;
+    }
+
+    /* Toasts */
+    .toasts {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 70;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #1a2030;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 9px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      box-shadow: var(--shadow);
+      pointer-events: auto;
+      max-width: 360px;
+    }
+
+    .toast.ok { border-color: rgba(34, 197, 94, 0.5); }
+    .toast.err { border-color: rgba(239, 68, 68, 0.55); color: #fecaca; }
+
+    .footer-hint {
+      margin-top: 22px;
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--text-dim);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="logo">b</div>
+        <div>
+          <div class="brand-title">
+            <h1>benv</h1>
+            <span class="version-pill" id="versionPill">v—</span>
+          </div>
+          <div class="brand-sub" id="benvDirSub">Parallel branch environments</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <span class="docker-pill" id="dockerPill" title="Docker daemon status">
+          <span class="dot dot-unknown" id="dockerDot"></span>
+          <span id="dockerText">Checking Docker…</span>
+        </span>
+        <button class="btn btn-warn hidden" id="pruneAllBtn" title="Remove state entries whose directory no longer exists">
+          Prune missing (<span id="pruneAllCount">0</span>)
+        </button>
+        <button class="btn" id="toggleLogsBtn" title="Show/hide live action output">
+          Activity log
+        </button>
+        <button class="btn" id="refreshBtn" title="Refresh state (r)">
+          ↻ Refresh
+        </button>
+      </div>
+    </header>
+
+    <section class="stats" id="statsBar">
+      <button class="stat-card" data-filter="all">
+        <div class="stat-label">Projects</div>
+        <div class="stat-val" id="statProjects">0</div>
+      </button>
+      <button class="stat-card active" data-filter="all">
+        <div class="stat-label">Total instances</div>
+        <div class="stat-val" id="statTotal">0</div>
+      </button>
+      <button class="stat-card" data-filter="running">
+        <div class="stat-label"><span class="dot dot-running"></span>Running</div>
+        <div class="stat-val" id="statRunning">0</div>
+      </button>
+      <button class="stat-card" data-filter="stopped">
+        <div class="stat-label"><span class="dot dot-stopped"></span>Stopped</div>
+        <div class="stat-val" id="statStopped">0</div>
+      </button>
+      <button class="stat-card" data-filter="missing">
+        <div class="stat-label"><span class="dot dot-missing"></span>Missing dir</div>
+        <div class="stat-val" id="statMissing">0</div>
+      </button>
+    </section>
+
+    <section class="toolbar">
+      <div class="toolbar-group">
+        <div class="search-wrap">
+          <input type="text" class="search-input" id="searchInput" placeholder="Filter project, branch, port…">
+          <span class="kbd">/</span>
+        </div>
+        <div class="segmented" id="statusFilter">
+          <button class="seg-btn active" data-status="all">All</button>
+          <button class="seg-btn" data-status="running">Running</button>
+          <button class="seg-btn" data-status="stopped">Stopped</button>
+          <button class="seg-btn" data-status="missing">Missing</button>
+        </div>
+      </div>
+      <div class="toolbar-group">
+        <label class="toggle-pill" title="Editor used by the Open button">
+          <span>Editor:</span>
+          <select class="editor-select" id="editorSelect">
+            <option value="code">VS Code (code)</option>
+            <option value="cursor">Cursor (cursor)</option>
+            <option value="zed">Zed (zed)</option>
+            <option value="windsurf">Windsurf (windsurf)</option>
+            <option value="antigravity">Antigravity (antigravity)</option>
+            <option value="subl">Sublime (subl)</option>
+            <option value="__custom__">Custom…</option>
+          </select>
+        </label>
+        <input type="text" class="custom-editor-input hidden" id="customEditorInput" placeholder="e.g. code -r">
+        <label class="toggle-pill" title="Auto-refresh every 8 seconds">
+          <input type="checkbox" class="cb" id="autoRefreshCb" checked>
+          <span>Auto-refresh</span>
+        </label>
+      </div>
+    </section>
+
+    <main id="content">
+      <div class="empty"><h3>Loading environments…</h3></div>
+    </main>
+
+    <footer class="footer-hint">
+      <div>
+        Shortcuts: <span class="kbd">/</span> search · <span class="kbd">r</span> refresh ·
+        <span class="kbd">Shift+Click</span> range select · <span class="kbd">Esc</span> clear selection
+      </div>
+      <div id="lastUpdated"></div>
+    </footer>
+  </div>
+
+  <!-- Sticky Bulk Action Bar -->
+  <div class="bulk-bar" id="bulkBar" role="region" aria-label="Bulk actions">
+    <div class="bulk-info">
+      <span class="bulk-count" id="bulkCount">0</span>
+      <span id="bulkLabel">selected</span>
+    </div>
+    <div class="bulk-actions">
+      <button class="btn btn-xs btn-ghost" id="selectAllVisibleBtn">Select all visible</button>
+      <button class="btn btn-xs btn-ghost" id="clearSelBtn">Clear</button>
+      <button class="btn btn-success" id="bulkStartBtn">▶ Start</button>
+      <button class="btn btn-warn" id="bulkStopBtn">■ Stop</button>
+      <button class="btn btn-warn hidden" id="bulkPruneBtn">Prune</button>
+      <button class="btn btn-danger-solid" id="bulkRmBtn">Remove</button>
+    </div>
+  </div>
+
+  <!-- Live Activity Drawer -->
+  <aside class="drawer" id="logDrawer" aria-label="Activity log">
+    <div class="drawer-header">
+      <span id="drawerTitle">Activity log</span>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-xs btn-ghost" id="clearLogsBtn">Clear</button>
+        <button class="btn btn-xs btn-ghost" id="closeLogsBtn">✕</button>
+      </div>
+    </div>
+    <div class="drawer-body" id="logBody"></div>
+  </aside>
+
+  <!-- Remove Confirmation Modal -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="confirmTitle">Remove instances?</h2>
+        <button class="btn btn-xs btn-ghost" id="confirmCloseBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-note">
+          This will stop each instance's stack and <strong>permanently delete</strong> its cloned directory.
+          Shared main databases are never touched.
+        </p>
+        <ul class="confirm-list" id="confirmList"></ul>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="confirmCancelBtn">Cancel</button>
+        <button class="btn btn-danger-solid" id="confirmProceedBtn">Remove</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts"></div>
+
+  <script>
+    (() => {
+      const TOKEN = document.querySelector('meta[name="benv-token"]').getAttribute('content');
+
+      const state = {
+        data: null,
+        search: '',
+        statusFilter: 'all',
+        selected: new Set(),        // "project/name"
+        busy: new Set(),            // "project/name"
+        collapsed: new Set(),       // "project"
+        lastClickedKey: null,
+        visibleKeysOrder: [],       // ordered list of visible "project/name" for shift-click
+        pendingRemoveTargets: [],
+        actionRunning: false,
+        autoRefresh: true,
+        refreshTimer: null,
+      };
+
+      // --- Helpers ---
+
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function instKey(project, name) {
+        return `${project}/${name}`;
+      }
+
+      function relativeTime(iso) {
+        if (!iso) return '';
+        const diff = Date.now() - Date.parse(iso);
+        if (!Number.isFinite(diff) || diff < 0) return '';
+        const s = Math.floor(diff / 1000);
+        if (s < 60) return 'just now';
+        const m = Math.floor(s / 60);
+        if (m < 60) return `${m}m ago`;
+        const h = Math.floor(m / 60);
+        if (h < 24) return `${h}h ago`;
+        const d = Math.floor(h / 24);
+        return `${d}d ago`;
+      }
+
+      function getEditorCmd() {
+        const sel = document.getElementById('editorSelect').value;
+        if (sel === '__custom__') {
+          return document.getElementById('customEditorInput').value.trim();
+        }
+        return sel;
+      }
+
+      function initEditorPref() {
+        const saved = localStorage.getItem('benv.editor') || 'code';
+        const sel = document.getElementById('editorSelect');
+        const custom = document.getElementById('customEditorInput');
+        const presetValues = [...sel.options].map((o) => o.value).filter((v) => v !== '__custom__');
+        if (presetValues.includes(saved)) {
+          sel.value = saved;
+          custom.classList.add('hidden');
+        } else {
+          sel.value = '__custom__';
+          custom.value = saved;
+          custom.classList.remove('hidden');
+        }
+      }
+
+      function saveEditorPref() {
+        const sel = document.getElementById('editorSelect');
+        const custom = document.getElementById('customEditorInput');
+        if (sel.value === '__custom__') {
+          custom.classList.remove('hidden');
+          if (custom.value.trim()) localStorage.setItem('benv.editor', custom.value.trim());
+        } else {
+          custom.classList.add('hidden');
+          localStorage.setItem('benv.editor', sel.value);
+        }
+      }
+
+      function toast(msg, kind = 'ok') {
+        const el = document.createElement('div');
+        el.className = `toast ${kind}`;
+        el.textContent = msg;
+        const container = document.getElementById('toasts');
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s';
+          setTimeout(() => el.remove(), 260);
+        }, 3800);
+      }
+
+      function appendLog(tag, text, cls = '') {
+        const body = document.getElementById('logBody');
+        const row = document.createElement('div');
+        row.className = `log-line ${cls}`;
+        if (tag) {
+          const span = document.createElement('span');
+          span.className = 'log-tag';
+          span.textContent = `[${tag}]`;
+          row.appendChild(span);
+        }
+        row.appendChild(document.createTextNode(text));
+        body.appendChild(row);
+        body.scrollTop = body.scrollHeight;
+      }
+
+      function openDrawer(title) {
+        if (title) document.getElementById('drawerTitle').textContent = title;
+        document.getElementById('logDrawer').classList.add('open');
+      }
+
+      async function apiFetch(url, opts = {}) {
+        const res = await fetch(url, {
+          ...opts,
+          headers: {
+            'X-Benv-Token': TOKEN,
+            ...(opts.body ? { 'Content-Type': 'application/json' } : {}),
+            ...(opts.headers || {}),
+          },
+        });
+        return res;
+      }
+
+      // --- Data helpers ---
+
+      function allInstances() {
+        if (!state.data) return [];
+        const out = [];
+        for (const p of state.data.projects) {
+          for (const inst of p.instances) out.push(inst);
+        }
+        return out;
+      }
+
+      function findInstance(project, name) {
+        if (!state.data) return null;
+        const proj = state.data.projects.find((p) => p.name === project);
+        if (!proj) return null;
+        return proj.instances.find((i) => i.name === name) || null;
+      }
+
+      function matchesFilters(inst, project) {
+        const sf = state.statusFilter;
+        if (sf === 'running' && inst.status !== 'running' && inst.status !== 'partial') return false;
+        if (sf === 'stopped' && inst.status !== 'stopped') return false;
+        if (sf === 'missing' && inst.status !== 'missing') return false;
+
+        const q = state.search.trim().toLowerCase();
+        if (!q) return true;
+        const haystack = [
+          project.name,
+          inst.name,
+          inst.branch,
+          inst.composeProject,
+          inst.dirShort,
+          inst.mode,
+          ...(inst.portMap || []).map((p) => String(p.to)),
+        ].join(' ').toLowerCase();
+        return haystack.includes(q);
+      }
+
+      // --- Rendering ---
+
+      function renderStats() {
+        const projects = state.data ? state.data.projects : [];
+        const all = allInstances();
+        const running = all.filter((i) => i.status === 'running' || i.status === 'partial').length;
+        const stopped = all.filter((i) => i.status === 'stopped').length;
+        const missing = all.filter((i) => i.status === 'missing').length;
+
+        document.getElementById('statProjects').textContent = projects.length;
+        document.getElementById('statTotal').textContent = all.length;
+        document.getElementById('statRunning').textContent = running;
+        document.getElementById('statStopped').textContent = stopped;
+        document.getElementById('statMissing').textContent = missing;
+
+        const pruneAllBtn = document.getElementById('pruneAllBtn');
+        document.getElementById('pruneAllCount').textContent = missing;
+        pruneAllBtn.classList.toggle('hidden', missing === 0);
+
+        document.querySelectorAll('#statsBar .stat-card').forEach((card, idx) => {
+          const f = card.dataset.filter;
+          const active = (idx === 1 && state.statusFilter === 'all') || (idx > 1 && state.statusFilter === f);
+          card.classList.toggle('active', active);
+        });
+      }
+
+      function statusBadgeHtml(inst) {
+        const containers = inst.containers || [];
+        const tip = containers.length
+          ? containers.map((c) => `${c.service || c.name}: ${c.status || c.state}`).join('\n')
+          : '';
+        let label = inst.status;
+        if (inst.status === 'partial') {
+          const up = containers.filter((c) => c.state === 'running').length;
+          label = `partial (${up}/${containers.length})`;
+        } else if (inst.status === 'missing') {
+          label = 'dir missing';
+        }
+        return `<span class="badge badge-${esc(inst.status)}" title="${esc(tip)}">
+          <span class="dot dot-${esc(inst.status)}"></span>${esc(label)}
+        </span>`;
+      }
+
+      function portsHtml(inst) {
+        const pm = inst.portMap || [];
+        if (pm.length === 0) {
+          return `<span class="tag">+${esc(inst.offset)}</span>`;
+        }
+        const chips = pm.map((p) => {
+          const tip = `${p.from} → ${p.to} (container ${p.container}${p.service ? `, ${p.service}` : ''})`;
+          return `<a class="port-link" href="http://localhost:${encodeURIComponent(p.to)}" target="_blank" rel="noopener noreferrer" title="${esc(tip)}">:${esc(p.to)} ↗</a>`;
+        }).join('');
+        return `<div class="ports-list">${chips}<span class="tag">+${esc(inst.offset)}</span></div>`;
+      }
+
+      function rowActionsHtml(inst, isBusy) {
+        const p = esc(inst.projectName);
+        const n = esc(inst.name);
+        if (isBusy) {
+          return `<div class="row-actions"><span class="spinner"></span><span class="age">Working…</span></div>`;
+        }
+        const btns = [];
+        if (inst.status === 'missing') {
+          btns.push(`<button class="btn btn-xs btn-warn" data-row-action="prune" data-project="${p}" data-name="${n}" title="Drop dangling state entry">Prune</button>`);
+        } else {
+          if ((inst.status === 'stopped' || inst.status === 'partial' || inst.status === 'command') && inst.canStart) {
+            btns.push(`<button class="btn btn-xs btn-success" data-row-action="start" data-project="${p}" data-name="${n}" title="Start stack">▶ Start</button>`);
+          }
+          if (inst.status === 'running' || inst.status === 'partial' || inst.status === 'command' || inst.status === 'unknown') {
+            btns.push(`<button class="btn btn-xs btn-warn" data-row-action="down" data-project="${p}" data-name="${n}" title="Stop stack (keeps dir)">■ Stop</button>`);
+          }
+          if (inst.dirExists) {
+            btns.push(`<button class="btn btn-xs" data-row-action="open" data-project="${p}" data-name="${n}" title="Open in selected editor">Open</button>`);
+          }
+        }
+        btns.push(`<button class="btn btn-xs btn-danger" data-row-action="rm" data-project="${p}" data-name="${n}" title="Stop stack & delete directory">Remove</button>`);
+        return `<div class="row-actions">${btns.join('')}</div>`;
+      }
+
+      function renderProjects() {
+        const container = document.getElementById('content');
+        state.visibleKeysOrder = [];
+
+        if (!state.data) return;
+
+        if (state.data.projects.length === 0) {
+          container.innerHTML = `
+            <div class="empty">
+              <h3>No benv instances found</h3>
+              <p>Checked <code>${esc(state.data.benvDirShort)}</code> — no active projects yet.</p>
+              <p>Run <code>benv up &lt;branch&gt;</code> inside any project with a <code>.benv.json</code> manifest.</p>
+            </div>`;
+          renderBulkBar();
+          return;
+        }
+
+        const filteredProjects = [];
+        for (const proj of state.data.projects) {
+          const visible = proj.instances.filter((i) => matchesFilters(i, proj));
+          if (visible.length > 0) filteredProjects.push({ proj, visible });
+        }
+
+        if (filteredProjects.length === 0) {
+          container.innerHTML = `
+            <div class="empty">
+              <h3>No matching instances</h3>
+              <p>Try clearing your search query or status filter.</p>
+              <button class="btn" id="resetFiltersBtn">Reset filters</button>
+            </div>`;
+          const resetBtn = document.getElementById('resetFiltersBtn');
+          if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+              state.search = '';
+              state.statusFilter = 'all';
+              document.getElementById('searchInput').value = '';
+              syncFilterButtons();
+              render();
+            });
+          }
+          renderBulkBar();
+          return;
+        }
+
+        const html = filteredProjects.map(({ proj, visible }) => {
+          const isCollapsed = state.collapsed.has(proj.name);
+          const keys = visible.map((i) => instKey(proj.name, i.name));
+          if (!isCollapsed) {
+            for (const k of keys) state.visibleKeysOrder.push(k);
+          }
+
+          const selectedCount = keys.filter((k) => state.selected.has(k)).length;
+          const allChecked = selectedCount > 0 && selectedCount === keys.length;
+          const runningCount = visible.filter((i) => i.status === 'running' || i.status === 'partial').length;
+          const missingCount = visible.filter((i) => i.status === 'missing').length;
+
+          const rowsHtml = visible.map((inst) => {
+            const key = instKey(proj.name, inst.name);
+            const isSel = state.selected.has(key);
+            const isBusy = state.busy.has(key);
+            const age = relativeTime(inst.created);
+            return `
+              <tr class="${isSel ? 'selected' : ''} ${isBusy ? 'busy' : ''}" data-key="${esc(key)}">
+                <td style="width:36px;">
+                  <input type="checkbox" class="cb row-cb" data-key="${esc(key)}" ${isSel ? 'checked' : ''} ${isBusy ? 'disabled' : ''}>
+                </td>
+                <td style="width:120px;">${statusBadgeHtml(inst)}</td>
+                <td>
+                  <div class="inst-main">
+                    <div class="inst-name-row">
+                      <span class="inst-name">${esc(inst.name)}</span>
+                      <span class="tag tag-mode-${esc(inst.mode)}">${esc(inst.mode)}</span>
+                      ${age ? `<span class="age" title="${esc(inst.created)}">${esc(age)}</span>` : ''}
+                    </div>
+                    <div class="inst-meta">
+                      <span class="branch-pill" title="Branch">⎇ ${esc(inst.branch)}</span>
+                    </div>
+                  </div>
+                </td>
+                <td>${portsHtml(inst)}</td>
+                <td>
+                  <div class="path-cell">
+                    <span class="path-text" title="${esc(inst.repoDir)}">${esc(inst.repoDirShort)}</span>
+                    <button class="btn btn-xs btn-ghost" data-copy="${esc(inst.repoDir)}" title="Copy directory path">⧉</button>
+                  </div>
+                </td>
+                <td>${rowActionsHtml(inst, isBusy)}</td>
+              </tr>`;
+          }).join('');
+
+          return `
+            <section class="project-card ${isCollapsed ? 'collapsed' : ''}" data-project="${esc(proj.name)}">
+              <div class="project-header">
+                <div class="project-header-left">
+                  <input type="checkbox" class="cb proj-cb" data-project="${esc(proj.name)}" ${allChecked ? 'checked' : ''}>
+                  <button class="collapse-btn" data-collapse="${esc(proj.name)}" title="Collapse/expand">▼</button>
+                  <span class="project-name">${esc(proj.name)}</span>
+                  <span class="tag">${visible.length} ${visible.length === 1 ? 'instance' : 'instances'}</span>
+                  ${proj.workspaceRootShort ? `<span class="project-root" title="${esc(proj.workspaceRoot)}">${esc(proj.workspaceRootShort)}</span>` : ''}
+                </div>
+                <div class="project-header-right">
+                  ${runningCount > 0 ? `<span class="badge badge-running"><span class="dot dot-running"></span>${runningCount} running</span>` : ''}
+                  ${missingCount > 0 ? `<button class="btn btn-xs btn-warn" data-prune-project="${esc(proj.name)}">Prune ${missingCount} missing</button>` : ''}
+                </div>
+              </div>
+              <div class="table-wrap ${isCollapsed ? 'hidden' : ''}">
+                <table>
+                  <thead>
+                    <tr>
+                      <th style="width:36px;"></th>
+                      <th>Status</th>
+                      <th>Instance / Branch</th>
+                      <th>Ports & Offset</th>
+                      <th>Directory</th>
+                      <th style="text-align:right;">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHtml}</tbody>
+                </table>
+              </div>
+            </section>`;
+        }).join('');
+
+        container.innerHTML = `<div class="projects-list">${html}</div>`;
+
+        // Set indeterminate state on project checkboxes.
+        for (const { proj, visible } of filteredProjects) {
+          const keys = visible.map((i) => instKey(proj.name, i.name));
+          const sel = keys.filter((k) => state.selected.has(k)).length;
+          const cb = container.querySelector(`.proj-cb[data-project="${CSS.escape(proj.name)}"]`);
+          if (cb) cb.indeterminate = sel > 0 && sel < keys.length;
+        }
+
+        renderBulkBar();
+      }
+
+      function renderBulkBar() {
+        const bar = document.getElementById('bulkBar');
+        const selectedItems = [];
+        const projectsTouched = new Set();
+        for (const key of state.selected) {
+          const idx = key.indexOf('/');
+          const project = key.slice(0, idx);
+          const name = key.slice(idx + 1);
+          const inst = findInstance(project, name);
+          if (inst) {
+            selectedItems.push(inst);
+            projectsTouched.add(project);
+          }
+        }
+
+        const n = selectedItems.length;
+        bar.classList.toggle('visible', n > 0);
+        if (n === 0) return;
+
+        document.getElementById('bulkCount').textContent = n;
+        document.getElementById('bulkLabel').textContent =
+          projectsTouched.size > 1
+            ? `selected across ${projectsTouched.size} projects`
+            : 'selected';
+
+        const startable = selectedItems.filter((i) => i.canStart && i.status !== 'running' && !state.busy.has(instKey(i.projectName, i.name)));
+        const stoppable = selectedItems.filter((i) => i.status !== 'missing' && i.status !== 'stopped' && !state.busy.has(instKey(i.projectName, i.name)));
+        const prunable = selectedItems.filter((i) => i.status === 'missing' && !state.busy.has(instKey(i.projectName, i.name)));
+        const removable = selectedItems.filter((i) => !state.busy.has(instKey(i.projectName, i.name)));
+
+        const startBtn = document.getElementById('bulkStartBtn');
+        startBtn.textContent = startable.length ? `▶ Start (${startable.length})` : '▶ Start';
+        startBtn.disabled = state.actionRunning || startable.length === 0;
+
+        const stopBtn = document.getElementById('bulkStopBtn');
+        stopBtn.textContent = stoppable.length ? `■ Stop (${stoppable.length})` : '■ Stop';
+        stopBtn.disabled = state.actionRunning || stoppable.length === 0;
+
+        const pruneBtn = document.getElementById('bulkPruneBtn');
+        pruneBtn.classList.toggle('hidden', prunable.length === 0);
+        pruneBtn.textContent = `Prune (${prunable.length})`;
+        pruneBtn.disabled = state.actionRunning || prunable.length === 0;
+
+        const rmBtn = document.getElementById('bulkRmBtn');
+        rmBtn.textContent = `Remove (${removable.length})`;
+        rmBtn.disabled = state.actionRunning || removable.length === 0;
+      }
+
+      function render() {
+        renderStats();
+        renderProjects();
+      }
+
+      function syncFilterButtons() {
+        document.querySelectorAll('#statusFilter .seg-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.status === state.statusFilter);
+        });
+      }
+
+      // --- Data fetching ---
+
+      async function fetchState({ silent = false } = {}) {
+        try {
+          const res = await apiFetch('/api/state');
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          state.data = data;
+
+          // Drop stale selections for instances that no longer exist.
+          const validKeys = new Set(allInstances().map((i) => instKey(i.projectName, i.name)));
+          for (const k of [...state.selected]) {
+            if (!validKeys.has(k)) state.selected.delete(k);
+          }
+
+          document.getElementById('versionPill').textContent = `v${data.version}`;
+          document.getElementById('benvDirSub').textContent = `State directory: ${data.benvDirShort}`;
+
+          const dockerPill = document.getElementById('dockerPill');
+          const dockerDot = document.getElementById('dockerDot');
+          const dockerText = document.getElementById('dockerText');
+          if (data.dockerAvailable) {
+            dockerPill.classList.remove('warn');
+            dockerDot.className = 'dot dot-running';
+            dockerText.textContent = 'Docker connected';
+          } else {
+            dockerPill.classList.add('warn');
+            dockerDot.className = 'dot dot-partial';
+            dockerText.textContent = 'Docker unavailable';
+          }
+
+          document.getElementById('lastUpdated').textContent =
+            `Updated ${new Date().toLocaleTimeString()}`;
+
+          render();
+        } catch (e) {
+          if (!silent) toast(`Failed to refresh: ${e.message}`, 'err');
+        }
+      }
+
+      // --- Actions ---
+
+      async function runStreamedAction(action, targets) {
+        if (!targets.length) return;
+        state.actionRunning = true;
+        const keys = targets.map((t) => instKey(t.project, t.name));
+        for (const k of keys) state.busy.add(k);
+        render();
+
+        const labelMap = { rm: 'Removing', down: 'Stopping', start: 'Starting' };
+        const pastMap = { rm: 'Removed', down: 'Stopped', start: 'Started' };
+        openDrawer(`${labelMap[action] || action} ${targets.length} ${targets.length === 1 ? 'instance' : 'instances'}…`);
+        appendLog('benv', `${labelMap[action]} ${keys.join(', ')}`, 'info');
+
+        let succeeded = [];
+        let failed = [];
+
+        try {
+          const res = await apiFetch(`/api/actions/${action}`, {
+            method: 'POST',
+            body: JSON.stringify({ targets }),
+          });
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(errBody.error || `HTTP ${res.status}`);
+          }
+
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let buf = '';
+
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buf += decoder.decode(value, { stream: true });
+            const lines = buf.split('\n');
+            buf = lines.pop();
+            for (const line of lines) {
+              if (!line.trim()) continue;
+              let evt;
+              try { evt = JSON.parse(line); } catch { continue; }
+              if (evt.type === 'log') {
+                appendLog(evt.key, evt.line, evt.stream === 'stderr' ? 'stderr' : '');
+              } else if (evt.type === 'item_done') {
+                state.busy.delete(evt.key);
+                if (evt.ok) {
+                  appendLog(evt.key, `✔ ${pastMap[action]}`, 'ok');
+                  if (action === 'rm') state.selected.delete(evt.key);
+                } else {
+                  appendLog(evt.key, `✘ ${evt.error || 'failed'}`, 'stderr');
+                }
+                render();
+              } else if (evt.type === 'done') {
+                succeeded = evt.succeeded || [];
+                failed = evt.failed || [];
+              }
+            }
+          }
+
+          if (failed.length === 0) {
+            toast(`${pastMap[action]} ${succeeded.length} ${succeeded.length === 1 ? 'instance' : 'instances'}`, 'ok');
+          } else {
+            toast(`${pastMap[action]} ${succeeded.length}, failed ${failed.length}`, 'err');
+          }
+          document.getElementById('drawerTitle').textContent =
+            `Activity log — ${pastMap[action]} ${succeeded.length}${failed.length ? `, ${failed.length} failed` : ''}`;
+        } catch (e) {
+          appendLog('error', e.message, 'stderr');
+          toast(`Action failed: ${e.message}`, 'err');
+        } finally {
+          for (const k of keys) state.busy.delete(k);
+          state.actionRunning = false;
+          await fetchState({ silent: true });
+        }
+      }
+
+      async function runPrune(payload) {
+        try {
+          const res = await apiFetch('/api/actions/prune', {
+            method: 'POST',
+            body: JSON.stringify(payload || {}),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+          const count = (data.pruned || []).length;
+          for (const p of (data.pruned || [])) {
+            state.selected.delete(instKey(p.project, p.name));
+          }
+          toast(count > 0 ? `Pruned ${count} dangling ${count === 1 ? 'entry' : 'entries'}` : 'Nothing to prune', 'ok');
+          await fetchState({ silent: true });
+        } catch (e) {
+          toast(`Prune failed: ${e.message}`, 'err');
+        }
+      }
+
+      async function runOpen(project, name) {
+        const editor = getEditorCmd();
+        if (!editor) {
+          toast('Enter an editor command first', 'err');
+          document.getElementById('customEditorInput').focus();
+          return;
+        }
+        try {
+          const res = await apiFetch('/api/actions/open', {
+            method: 'POST',
+            body: JSON.stringify({ project, name, editor }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+          toast(`Opened ${name} in ${editor}`, 'ok');
+        } catch (e) {
+          toast(e.message, 'err');
+        }
+      }
+
+      // --- Confirmation Modal ---
+
+      function openRemoveModal(targets) {
+        state.pendingRemoveTargets = targets;
+        const n = targets.length;
+        document.getElementById('confirmTitle').textContent =
+          n === 1 ? `Remove "${targets[0].name}"?` : `Remove ${n} instances?`;
+        document.getElementById('confirmProceedBtn').textContent =
+          n === 1 ? 'Remove instance' : `Remove ${n} instances`;
+
+        const listEl = document.getElementById('confirmList');
+        listEl.innerHTML = targets.map((t) => {
+          const inst = findInstance(t.project, t.name);
+          return `
+            <li class="confirm-item">
+              <div class="confirm-item-top">
+                <span class="tag">${esc(t.project)}</span>
+                <span>${esc(t.name)}</span>
+                ${inst ? `<span class="branch-pill">⎇ ${esc(inst.branch)}</span>` : ''}
+              </div>
+              ${inst ? `<div class="confirm-item-dir">${esc(inst.dirShort)}</div>` : ''}
+            </li>`;
+        }).join('');
+
+        document.getElementById('confirmModal').classList.add('open');
+      }
+
+      function closeRemoveModal() {
+        document.getElementById('confirmModal').classList.remove('open');
+        state.pendingRemoveTargets = [];
+      }
+
+      // --- Event Delegation ---
+
+      document.getElementById('content').addEventListener('click', (e) => {
+        const copyBtn = e.target.closest('[data-copy]');
+        if (copyBtn) {
+          const val = copyBtn.getAttribute('data-copy');
+          navigator.clipboard.writeText(val).then(() => toast('Path copied to clipboard', 'ok')).catch(() => toast('Could not copy', 'err'));
+          return;
+        }
+
+        const collapseBtn = e.target.closest('[data-collapse]');
+        if (collapseBtn) {
+          const proj = collapseBtn.getAttribute('data-collapse');
+          if (state.collapsed.has(proj)) state.collapsed.delete(proj);
+          else state.collapsed.add(proj);
+          renderProjects();
+          return;
+        }
+
+        const pruneProjBtn = e.target.closest('[data-prune-project]');
+        if (pruneProjBtn) {
+          runPrune({ project: pruneProjBtn.getAttribute('data-prune-project') });
+          return;
+        }
+
+        const actionBtn = e.target.closest('[data-row-action]');
+        if (actionBtn) {
+          const action = actionBtn.getAttribute('data-row-action');
+          const project = actionBtn.getAttribute('data-project');
+          const name = actionBtn.getAttribute('data-name');
+          const target = [{ project, name }];
+          if (action === 'rm') openRemoveModal(target);
+          else if (action === 'down') runStreamedAction('down', target);
+          else if (action === 'start') runStreamedAction('start', target);
+          else if (action === 'prune') runPrune({ targets: target });
+          else if (action === 'open') runOpen(project, name);
+          return;
+        }
+
+        const rowCb = e.target.closest('.row-cb');
+        if (rowCb) {
+          const key = rowCb.getAttribute('data-key');
+          if (e.shiftKey && state.lastClickedKey && state.visibleKeysOrder.includes(state.lastClickedKey)) {
+            const a = state.visibleKeysOrder.indexOf(state.lastClickedKey);
+            const b = state.visibleKeysOrder.indexOf(key);
+            const [lo, hi] = a < b ? [a, b] : [b, a];
+            const shouldSelect = rowCb.checked;
+            for (let i = lo; i <= hi; i++) {
+              const k = state.visibleKeysOrder[i];
+              if (state.busy.has(k)) continue;
+              if (shouldSelect) state.selected.add(k);
+              else state.selected.delete(k);
+            }
+          } else {
+            if (rowCb.checked) state.selected.add(key);
+            else state.selected.delete(key);
+          }
+          state.lastClickedKey = key;
+          renderProjects();
+          return;
+        }
+
+        const projCb = e.target.closest('.proj-cb');
+        if (projCb) {
+          const projName = projCb.getAttribute('data-project');
+          const proj = state.data && state.data.projects.find((p) => p.name === projName);
+          if (!proj) return;
+          const visible = proj.instances.filter((i) => matchesFilters(i, proj));
+          for (const i of visible) {
+            const k = instKey(projName, i.name);
+            if (state.busy.has(k)) continue;
+            if (projCb.checked) state.selected.add(k);
+            else state.selected.delete(k);
+          }
+          renderProjects();
+        }
+      });
+
+      // --- Controls wiring ---
+
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        state.search = e.target.value;
+        renderProjects();
+      });
+
+      document.getElementById('statusFilter').addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        state.statusFilter = btn.dataset.status;
+        syncFilterButtons();
+        render();
+      });
+
+      document.getElementById('statsBar').addEventListener('click', (e) => {
+        const card = e.target.closest('.stat-card');
+        if (!card) return;
+        state.statusFilter = card.dataset.filter || 'all';
+        syncFilterButtons();
+        render();
+      });
+
+      document.getElementById('editorSelect').addEventListener('change', saveEditorPref);
+      document.getElementById('customEditorInput').addEventListener('change', saveEditorPref);
+
+      document.getElementById('autoRefreshCb').addEventListener('change', (e) => {
+        state.autoRefresh = e.target.checked;
+      });
+
+      document.getElementById('refreshBtn').addEventListener('click', () => fetchState());
+      document.getElementById('pruneAllBtn').addEventListener('click', () => runPrune({}));
+
+      document.getElementById('toggleLogsBtn').addEventListener('click', () => {
+        document.getElementById('logDrawer').classList.toggle('open');
+      });
+      document.getElementById('closeLogsBtn').addEventListener('click', () => {
+        document.getElementById('logDrawer').classList.remove('open');
+      });
+      document.getElementById('clearLogsBtn').addEventListener('click', () => {
+        document.getElementById('logBody').innerHTML = '';
+      });
+
+      // Bulk bar buttons
+      document.getElementById('selectAllVisibleBtn').addEventListener('click', () => {
+        for (const k of state.visibleKeysOrder) {
+          if (!state.busy.has(k)) state.selected.add(k);
+        }
+        renderProjects();
+      });
+
+      document.getElementById('clearSelBtn').addEventListener('click', () => {
+        state.selected.clear();
+        renderProjects();
+      });
+
+      function selectedInstances() {
+        const out = [];
+        for (const key of state.selected) {
+          const idx = key.indexOf('/');
+          const inst = findInstance(key.slice(0, idx), key.slice(idx + 1));
+          if (inst && !state.busy.has(key)) out.push(inst);
+        }
+        return out;
+      }
+
+      document.getElementById('bulkStartBtn').addEventListener('click', () => {
+        const targets = selectedInstances()
+          .filter((i) => i.canStart && i.status !== 'running')
+          .map((i) => ({ project: i.projectName, name: i.name }));
+        runStreamedAction('start', targets);
+      });
+
+      document.getElementById('bulkStopBtn').addEventListener('click', () => {
+        const targets = selectedInstances()
+          .filter((i) => i.status !== 'missing' && i.status !== 'stopped')
+          .map((i) => ({ project: i.projectName, name: i.name }));
+        runStreamedAction('down', targets);
+      });
+
+      document.getElementById('bulkPruneBtn').addEventListener('click', () => {
+        const targets = selectedInstances()
+          .filter((i) => i.status === 'missing')
+          .map((i) => ({ project: i.projectName, name: i.name }));
+        runPrune({ targets });
+      });
+
+      document.getElementById('bulkRmBtn').addEventListener('click', () => {
+        const targets = selectedInstances().map((i) => ({ project: i.projectName, name: i.name }));
+        if (targets.length) openRemoveModal(targets);
+      });
+
+      // Confirm modal buttons
+      document.getElementById('confirmCloseBtn').addEventListener('click', closeRemoveModal);
+      document.getElementById('confirmCancelBtn').addEventListener('click', closeRemoveModal);
+      document.getElementById('confirmModal').addEventListener('click', (e) => {
+        if (e.target.id === 'confirmModal') closeRemoveModal();
+      });
+      document.getElementById('confirmProceedBtn').addEventListener('click', () => {
+        const targets = [...state.pendingRemoveTargets];
+        closeRemoveModal();
+        runStreamedAction('rm', targets);
+      });
+
+      // Keyboard shortcuts
+      document.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) || '';
+        const inInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+        if (e.key === 'Escape') {
+          if (document.getElementById('confirmModal').classList.contains('open')) {
+            closeRemoveModal();
+          } else if (inInput) {
+            e.target.blur();
+          } else if (state.selected.size > 0) {
+            state.selected.clear();
+            renderProjects();
+          }
+          return;
+        }
+
+        if (inInput) return;
+
+        if (e.key === '/') {
+          e.preventDefault();
+          document.getElementById('searchInput').focus();
+        } else if (e.key === 'r' && !e.metaKey && !e.ctrlKey) {
+          e.preventDefault();
+          fetchState();
+        }
+      });
+
+      // --- Boot ---
+      initEditorPref();
+      fetchState();
+      state.refreshTimer = setInterval(() => {
+        if (state.autoRefresh && !state.actionRunning && !document.hidden && !document.getElementById('confirmModal').classList.contains('open')) {
+          fetchState({ silent: true });
+        }
+      }, 8000);
+    })();
+  </script>
+</body>
+</html>

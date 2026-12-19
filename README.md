@@ -15,7 +15,7 @@ friction of git worktrees (which share the checkout your tooling/Docker mounts).
 On macOS/APFS (and Linux Btrfs/XFS/ZFS) the copy is a **copy-on-write clone**, so it's
 near-instant and near-zero disk until files change.
 
-- Single-file Node CLI, **no dependencies** (only Node core modules).
+- Dependency-free Node CLI (only Node core modules).
 - **Project-agnostic**: everything project-specific lives in a `.benv.json` manifest.
 - Works with Docker Compose out of the box, or any stack via `up`/`down` commands.
 
@@ -112,7 +112,8 @@ benv rm my-branch
 | `benv init` | Scaffold `.benv.json` in the current dir |
 | `benv up <branch> [--name N]` | Clone workspace, checkout branch, start on a free port offset. **Default: shares the main stack's DB** |
 | `benv up <branch> --isolated-db` | Full stack with its own fresh DB volumes instead |
-| `benv ls` | List instances (shows each one's primary port) |
+| `benv ls [--all \| -a]` | List instances (with `--all` / `-a`: across all projects, grouped, with live Docker status) |
+| `benv ui [--port N] [--no-open]` | Open the local web dashboard to view all projects/instances, live status, and run bulk actions (`start`, `stop`, `rm`, `prune`, open in editor / localhost port links). Aliases: `benv dash`, `benv dashboard` |
 | `benv open [name] [--<editor> \| --editor <cmd>] [--root]` | With no editor flag, open an interactive shell in the instance dir (subshell — `exit` to return). `--<editor>` instead runs `<editor> <dir>` (e.g. `--code`, `--zed`, `--claude`). `--root` targets the whole workspace instead of the repo dir |
 | `benv ports <name>` | Show port mappings |
 | `benv down <name>` | Stop an instance's stack (keeps the dir) |
