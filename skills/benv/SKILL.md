@@ -35,7 +35,9 @@ benv init                      # crea .benv.json (autodetecta docker-compose.yml
 benv up <branch> [--name N]    # clona workspace + checkout branch + levanta app en puerto libre
                                #   DEFAULT: comparte la BD del stack principal (mismo dato, intacta)
 benv up <branch> --isolated-db # variante: stack completo con volúmenes de BD propios y frescos
-benv ls                        # lista instancias (branch, offset, project, dir)
+benv ls                        # lista instancias del proyecto actual (branch, ports, offset, project, dir)
+benv ls --all                  # lista instancias de TODOS los proyectos agrupadas con estado live (sin necesitar .benv.json)
+benv ui                        # abre el dashboard web local (alias: benv dash / benv dashboard) con selección bulk y acciones en paralelo
 benv open [name]               # abre una shell en el dir de la instancia (subshell; 'exit' para volver)
 benv open [name] --code        # o abre en un editor: --code/--zed/--cursor/--claude/--editor <cmd>
                                #   sin flag usa "editor" del manifiesto o $EDITOR; --root abre todo el workspace

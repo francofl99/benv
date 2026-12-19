@@ -9,7 +9,7 @@
     "benv": "bin/benv"
   },
   "scripts": {
-    "test": "node test/rewrite.test.js && node test/rm.test.js"
+    "test": "node test/rewrite.test.js && node test/rm.test.js && node test/dashboard.test.js"
   },
   "engines": {
     "node": ">=16"
@@ -36,6 +36,7 @@
   "homepage": "https://github.com/francofl99/benv#readme",
   "files": [
     "bin/",
+    "lib/",
     "skills/",
     "commands/",
     "examples/"

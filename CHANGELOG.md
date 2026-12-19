@@ -6,6 +6,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- `benv ui` (aliases `benv dash`, `benv dashboard`): zero-dependency local web dashboard
+  (`http://127.0.0.1:4545`) listing all instances grouped by project with live Docker status,
+  clickable localhost port links, editor launcher, search/status filtering, and bulk parallel
+  actions (`start`, `stop`, `rm`, `prune`) with live streaming output.
+- `benv ls --all` (`-a`, optional `--json`): lists instances across all projects from any
+  directory, grouped by project with live status.
 - `benv ls` now shows a `PORTS` column with each instance's primary (app) host port, plus a
   `(+N)` count of the other mapped ports.
 - `benv update` self-updates the tool: `git pull` (+ re-link) for clone installs, or prints

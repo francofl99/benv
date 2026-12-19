@@ -15,20 +15,21 @@
 
 const fs = require('fs');
 const path = require('path');
-const os = require('os');
 const cp = require('child_process');
 
-const HOME = os.homedir();
+const {
+  expandHome,
+  slug,
+  instanceEnv,
+  getAllProjectsSnapshot,
+  stopInstance: stopInstanceCore,
+  removeInstanceFiles,
+} = require(path.join(__dirname, '..', 'lib', 'core'));
+const { startDashboard } = require(path.join(__dirname, '..', 'lib', 'dashboard'));
 
 function die(msg) {
   console.error(`benv: ${msg}`);
   process.exit(1);
-}
-
-function expandHome(p) {
-  if (p === '~') return HOME;
-  if (p && p.startsWith('~/')) return path.join(HOME, p.slice(2));
-  return p;
 }
 
 // Runs a program with an explicit argv array and NO shell, so arguments (branch names,
@@ -48,33 +49,6 @@ function capture(file, argv, opts = {}) {
 // be shell snippets. Never used with values derived from CLI arguments.
 function shell(cmd, opts = {}) {
   cp.execSync(cmd, { stdio: 'inherit', ...opts });
-}
-
-// Async runner for work done concurrently (bulk `rm`). With a `tag`, output is piped and every
-// line prefixed so interleaved instances stay readable; without one, it inherits the terminal.
-// `opts.shell` runs `file` as a manifest-authored shell string, with the same trust as shell().
-function spawnTagged(file, argv, { tag = '', ...opts } = {}) {
-  return new Promise((resolve, reject) => {
-    const child = cp.spawn(file, argv, { ...opts, stdio: tag ? ['ignore', 'pipe', 'pipe'] : 'inherit' });
-    if (tag) {
-      for (const [src, dst] of [[child.stdout, process.stdout], [child.stderr, process.stderr]]) {
-        let buf = '';
-        src.setEncoding('utf8');
-        src.on('data', (chunk) => {
-          const lines = (buf + chunk).split(/\r?\n|\r/);
-          buf = lines.pop();
-          for (const l of lines) if (l.trim()) dst.write(`${tag}${l}\n`);
-        });
-        src.on('end', () => { if (buf.trim()) dst.write(`${tag}${buf}\n`); });
-      }
-    }
-    child.on('error', reject);
-    child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`\`${file}\` exited with code ${code}`))));
-  });
-}
-
-function slug(s) {
-  return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
 function git(repoDir, argv, opts = {}) {
@@ -169,6 +143,8 @@ function loadState(m) {
 
 function saveState(m, state) {
   const f = stateFile(m);
+  if (m && m.file) state.manifest = m.file;
+  if (m && m.workspaceRoot) state.workspaceRoot = m.workspaceRoot;
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(f, JSON.stringify(state, null, 2));
 }
@@ -504,6 +480,7 @@ function cmdUp(args) {
     fs.writeFileSync(composeOut, rewritten.text);
     record.composeFile = composeOut;
     record.portMap = portMap;
+    if (mode === 'shared') record.appServices = appServices;
 
     if (mode === 'shared') {
       // Only the app services; --no-deps so depends_on never resurrects data services.
@@ -557,7 +534,35 @@ function cmdUp(args) {
   }
 }
 
-function cmdLs() {
+async function cmdLsAll(args) {
+  const snapshot = await getAllProjectsSnapshot();
+  if (args.json) {
+    console.log(JSON.stringify(snapshot, null, 2));
+    return;
+  }
+  if (snapshot.projects.length === 0) {
+    console.log('no instances across any project.');
+    return;
+  }
+  for (let i = 0; i < snapshot.projects.length; i++) {
+    const p = snapshot.projects[i];
+    if (i > 0) console.log('');
+    console.log(`${p.name} (${p.instances.length} ${p.instances.length === 1 ? 'instance' : 'instances'})`);
+    console.log(['NAME', 'BRANCH', 'STATUS', 'PORTS', 'OFFSET', 'DIR'].join('\t'));
+    for (const r of p.instances) {
+      const pm = r.portMap || [];
+      const ports = pm.length
+        ? `${pm[0].to}${pm.length > 1 ? ` (+${pm.length - 1})` : ''}`
+        : '-';
+      console.log([r.name, r.branch, r.status, ports, `+${r.offset}`, r.dirShort].join('\t'));
+    }
+  }
+}
+
+async function cmdLs(args = {}) {
+  if (args.all || args.a) {
+    return cmdLsAll(args);
+  }
   const m = loadManifest();
   const state = loadState(m);
   const rows = Object.values(state.instances);
@@ -576,6 +581,14 @@ function cmdLs() {
   }
 }
 
+function cmdUi(args) {
+  return startDashboard({
+    port: args.port !== undefined ? args.port : null,
+    open: !args['no-open'],
+    version: version(),
+  });
+}
+
 function cmdPorts(args) {
   const m = loadManifest();
   const state = loadState(m);
@@ -589,25 +602,7 @@ function cmdPorts(args) {
 }
 
 async function stopInstance(m, r, tag = '') {
-  if (r.composeFile && fs.existsSync(r.composeFile)) {
-    try {
-      // No `-v`: never removes volumes. External networks (shared mode) are left intact.
-      await spawnTagged('docker', ['compose', '-p', r.project, '-f', r.composeFile, 'down'], { cwd: r.dir, tag });
-    } catch (e) {
-      console.error(`${tag}  warn: compose down failed: ${e.message}`);
-    }
-  } else if (m.down) {
-    try {
-      await spawnTagged(m.down, [], {
-        shell: true,
-        tag,
-        cwd: r.repoDir,
-        env: { ...process.env, BENV_DIR: r.dir, BENV_REPO: r.repoDir, BENV_NAME: r.name, BENV_PORT_OFFSET: String(r.offset), BENV_PROJECT: r.project },
-      });
-    } catch (e) {
-      console.error(`${tag}  warn: down command failed: ${e.message}`);
-    }
-  }
+  return stopInstanceCore(m, r, { tag, warnOnly: true });
 }
 
 async function cmdDown(args) {
@@ -635,11 +630,7 @@ async function cmdRm(args) {
     const tag = tagged ? `[${key}] ` : '';
     try {
       await stopInstance(m, r, tag);
-      if (fs.existsSync(r.dir)) {
-        console.log(`${tag}Removing ${r.dir}`);
-        // Native `rm -rf` is much faster than fs.rm on large clones (node_modules, vendor).
-        await spawnTagged('rm', ['-rf', '--', r.dir], { tag });
-      }
+      await removeInstanceFiles(r, { tag });
       removed.push(key);
       console.log(`✔ "${key}" removed.`);
     } catch (e) {
@@ -669,20 +660,6 @@ function resolveInstance(m, state, rawName) {
   if (all.length === 1) return all[0];
   if (all.length === 0) die('no instances (benv up <branch>).');
   die('multiple instances — specify a name (benv ls).');
-}
-
-// Environment exported into processes run inside an instance (open shell / editor), so
-// tooling can adapt to the instance's port offset — e.g. a dev-server can bind a per-instance
-// port with `basePort + BENV_PORT_OFFSET` instead of a fixed one that collides across instances.
-function instanceEnv(r) {
-  return {
-    ...process.env,
-    BENV_NAME: r.name,
-    BENV_PROJECT: r.project,
-    BENV_PORT_OFFSET: String(r.offset),
-    BENV_DIR: r.dir,
-    BENV_REPO: r.repoDir || r.dir,
-  };
 }
 
 function cmdOpen(args) {
@@ -755,7 +732,9 @@ usage:
   benv up <branch> [--name N]   clone workspace, checkout branch, run app on a free port offset
                                 (default: SHARES the main stack's DB — same data, untouched)
   benv up <branch> --isolated-db   full stack with its own fresh DB volumes instead
-  benv ls                       list instances
+  benv ls [--all | -a]          list instances (with --all: across all projects, grouped)
+  benv ui [--port N] [--no-open]
+                                open the local web dashboard (aliases: dash, dashboard)
   benv open [name] [--<editor>|--editor <cmd>] [--root]
                                 with no editor: open a shell in the instance dir (subshell).
                                 --<editor> runs "<editor> <dir>" (e.g. --code, --zed, --claude);
@@ -775,7 +754,7 @@ usage:
 // Only these flags consume the following token as their value. Everything else is a boolean
 // (so shorthands like --code / --zed / --claude never swallow a positional such as the
 // instance name), while --flag=value always works too.
-const VALUE_FLAGS = new Set(['editor', 'name']);
+const VALUE_FLAGS = new Set(['editor', 'name', 'port']);
 
 function parseArgs(argv) {
   const out = { _: [] };
@@ -795,6 +774,8 @@ function parseArgs(argv) {
       } else {
         out[key] = true;
       }
+    } else if (a.startsWith('-') && a.length === 2) {
+      out[a.slice(1)] = true;
     } else {
       out._.push(a);
     }
@@ -817,7 +798,8 @@ function main() {
   switch (command) {
     case 'init': return cmdInit();
     case 'up': return cmdUp(args);
-    case 'ls': case 'list': return cmdLs();
+    case 'ls': case 'list': return cmdLs(args);
+    case 'ui': case 'dash': case 'dashboard': return cmdUi(args);
     case 'ports': return cmdPorts(args);
     case 'open': return cmdOpen(args);
     case 'down': case 'stop': return cmdDown(args);
